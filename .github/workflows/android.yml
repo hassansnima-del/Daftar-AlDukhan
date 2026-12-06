@@ -1,0 +1,46 @@
+
+name: Build Daftar Al Dukhan APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract project ZIP
+        run: |
+          mkdir extracted
+          zipfile=$(find . -maxdepth 1 -name '*.zip' -print -quit)
+          test -n "$zipfile" || exit 1
+          unzip -q "$zipfile" -d extracted
+
+      - name: Build APK
+        run: |
+          wrapper=$(find extracted -name gradlew -type f -print -quit)
+          test -n "$wrapper" || { echo "gradlew not found"; exit 1; }
+          project_dir=$(dirname "$wrapper")
+          chmod +x "$wrapper"
+          cd "$project_dir"
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Daftar-AlDukhan-APK
+          path: extracted/**/build/outputs/apk/**/*.apk
